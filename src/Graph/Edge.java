@@ -4,7 +4,7 @@ public class Edge implements Comparable<Edge> {
 
 	public int source;
 	public int dest;
-	double weight;
+	public double weight;
 	
 	public Edge(int source, int dest, double weight) {
 		this.source = source;
