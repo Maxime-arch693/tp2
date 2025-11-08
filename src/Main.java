@@ -1,11 +1,12 @@
 import Graph.*;
 import GraphClasses.*;
 import Graphics.*;
-// IMPORTATION DES 4 ALGORITHMES
+// IMPORTATION DES 5 ALGORITHMES
 import RandomTreeAlgos.BreadthFirstSearch;
 import RandomTreeAlgos.RandomBFS;
 import RandomTreeAlgos.RandomKruskal;
 import RandomTreeAlgos.WilsonAlgorithm;
+import RandomTreeAlgos.AldousBroderAlgorithm; // <-- NOUVEL IMPORT
 
 import java.io.IOException;
 import java.util.ArrayList;
@@ -25,8 +26,11 @@ public class Main {
     ArrayList<Edge> randomTree = null;
 
     // Augmentez ce nombre pour de meilleures stats
-    int noOfSamples = 10;
+    int noOfSamples = 100; // J'ai augmenté pour vous
     Stats stats = new Stats(noOfSamples);
+
+    System.out.println("Starting experiments for " + noOfSamples + " samples...");
+
     for (int i = 0; i < noOfSamples; i++) {
       randomTree = genTree(graph);
       stats.update(randomTree);
@@ -37,18 +41,25 @@ public class Main {
   }
 
   private static Graph chooseFromGraphFamily() {
-    // Parametriser ici cette fonction afin de pouvoir choisir
+  // Parametriser ici cette fonction afin de pouvoir choisir
     // quelle classe de graphe utiliser
 
-    grid = new Grid(1920 / 11, 1080 / 11);
-    Graph graph = grid.graph;
-    //Graph graph = new Complete(400).graph;
-    //Graph graph = new ErdosRenyi(1_000, 100).graph;
-    //Graph graph = new Lollipop(1_000).graph;
+    // ANCIEN TEST :
+    // grid = new Grid(100, 100); // Taille de grille plus petite pour tests rapides
+    // Graph graph = grid.graph;
+
+    // NOUVEAU TEST :
+    grid = null; // Important si ce n'est pas une grille
+    Graph graph = new Complete(200).graph; // Graphe complet de 200 sommets
+
+    // Décommentez pour tester d'autres graphes
+    // grid = null; // Important si ce n'est pas une grille
+    // Graph graph = new ErdosRenyi(200, 10).graph;
+    // Graph graph = new Lollipop(200).graph;
     return graph;
   }
 
-  // --- MÉTHODE genTree ENTIÈREMENT MODIFIÉE POUR LE CHOIX ---
+  // --- MÉTHODE genTree MISE À JOUR ---
   public static ArrayList<Edge> genTree(Graph graph) {
 
     // ==============================================================
@@ -57,8 +68,9 @@ public class Main {
     //          "RANDOM_BFS" (Section 3.2)
     //          "KRUSKAL" (Section 3.1)
     //          "WILSON" (Section 3.6)
+    //          "ALDOUS_BRODER" (Section 3.4)
     // ==============================================================
-    String algoToUse = "KRUSKAL"; // <-- CHANGEZ CETTE LIGNE
+    String algoToUse = "ALDOUS_BRODER"; // <-- CHANGEZ CETTE LIGNE
     // ==============================================================
 
 
@@ -66,33 +78,31 @@ public class Main {
 
     switch (algoToUse) {
       case "KRUSKAL":
-        // Kruskal (3.1) renvoie directement des Edges
         randomTree = RandomKruskal.generateTree(graph);
         return randomTree;
 
       case "WILSON":
-        // Wilson (3.6) renvoie directement des Edges
         randomTree = WilsonAlgorithm.generateTree(graph);
         return randomTree;
 
+      case "ALDOUS_BRODER": // <-- NOUVEAU CAS
+        randomTree = AldousBroderAlgorithm.generateTree(graph);
+        return randomTree;
+
       case "RANDOM_BFS":
-        // RandomBFS (3.2) renvoie des Arcs
         ArrayList<Arc> arcTreeBFS = RandomBFS.generateTree(graph, 0);
-        // On doit les convertir
         for (Arc a : arcTreeBFS) randomTree.add(a.support);
         return randomTree;
 
       case "BFS":
       default:
-        // BFS (original) renvoie des Arcs
         ArrayList<Arc> arcTreeDefault = BreadthFirstSearch.generateTree(graph, 0);
-        // On doit les convertir
         for (Arc a : arcTreeDefault) randomTree.add(a.support);
         return randomTree;
     }
   }
-  // --- FIN DE LA MODIFICATION DE genTree ---
 
+  // ... (La classe Stats reste inchangée) ...
   private static class Stats {
     public int nbrOfSamples = 10;
     private int diameterSum = 0;
@@ -103,7 +113,6 @@ public class Main {
     long startingTime = 0;
 
     public Stats(int noOfSamples) {
-      // J'ai corrigé pour utiliser "this."
       this.nbrOfSamples = noOfSamples;
       this.startingTime = System.nanoTime();
     }
@@ -124,16 +133,13 @@ public class Main {
         + (degreesSum[2] / nbrOfSamples));
       System.out.println("Average computation time: "
         + delay / (nbrOfSamples * 1_000_000) + "ms");
-
     }
 
     public void update(ArrayList<Edge> randomTree) {
       RootedTree rooted = new RootedTree(randomTree, 0);
-//			rooted.printStats();
       diameterSum = diameterSum + rooted.getDiameter();
       eccentricitySum = eccentricitySum + rooted.getAverageEccentricity();
       wienerSum = wienerSum + rooted.getWienerIndex();
-
       degrees = rooted.getDegreeDistribution(4);
       for (int j = 1; j < 5; j++) {
         degreesSum[j] = degreesSum[j] + degrees[j];
@@ -141,6 +147,7 @@ public class Main {
     }
   }
 
+  // ... (La méthode showGrid reste inchangée) ...
   private static void showGrid(
     Grid grid,
     ArrayList<Edge> randomTree
@@ -151,8 +158,6 @@ public class Main {
     final Labyrinth laby = new Labyrinth(grid, rooted);
 
     laby.setStyleBalanced();
-//		laby.setShapeBigNodes();
-//		laby.setShapeSmallAndFull();
     laby.setShapeSmoothSmallNodes();
 
     window.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
@@ -164,10 +169,8 @@ public class Main {
       laby.addEdge(e);
     }
     laby.drawLabyrinth();
-
     window.setVisible(true);
 
-    // Pour générer un fichier image.
     try {
       laby.saveImage("resources/random.png");
     } catch (IOException e1) {
